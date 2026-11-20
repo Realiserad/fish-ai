@@ -91,6 +91,30 @@ function _fish_ai_update --on-event fish_ai_update
             mv "$HOME/.config/fish-ai.ini" "$_fish_ai_config_path"
         end
     end
+
+    # Rebuild the virtual environment before running the migrations below,
+    # since they depend on it. This also covers the case where fisher emits
+    # an update event although the virtual environment is missing or broken,
+    # e.g. if the first install failed.
+    _fish_ai_set_python_version
+    if type -q uv
+        uv venv --quiet --clear --seed --python $_fish_ai_python_version "$_fish_ai_install_dir"
+    else
+        python$_fish_ai_python_version -m venv --upgrade "$_fish_ai_install_dir"
+    end
+    if test $status -ne 0
+        echo "💔 Update failed. Check previous terminal output for details."
+        return 1
+    end
+
+    echo "🐍 Now using $($_fish_ai_install_dir/bin/python3 --version)."
+    echo "🍬 Upgrading dependencies. This may take a few seconds..."
+    $_fish_ai_install_dir/bin/pip install -qq --upgrade "$(_fish_ai_get_installation_url)"
+    if test $status -ne 0
+        echo "💔 Update failed. Check previous terminal output for details."
+        return 2
+    end
+
     # Upgrade to fish-ai 2.0.0
     set -l provider ("$_fish_ai_install_dir/bin/lookup_setting" provider)
     if test "$provider" = huggingface
@@ -122,31 +146,15 @@ function _fish_ai_update --on-event fish_ai_update
         end
     end
     # Upgrade to fish-ai 2.13.0
-    if grep -qE 'provider\s*=\s*"?mistral"?' "$_fish_ai_config_path"
+    if test -f "$_fish_ai_config_path"
+        and grep -qE 'provider\s*=\s*"?mistral"?' "$_fish_ai_config_path"
         echo "🍿 Migrating the Mistral AI provider to OpenAI SDK."
         sed -i -E 's|^provider\s*=\s*"?mistral"?|provider = self-hosted\nserver = https://api.mistral.ai/v1|g' "$_fish_ai_config_path"
     end
 
-    _fish_ai_set_python_version
-    if type -q uv
-        uv venv --quiet --clear --seed --python $_fish_ai_python_version "$_fish_ai_install_dir"
-    else
-        python$_fish_ai_python_version -m venv --upgrade "$_fish_ai_install_dir"
-    end
-    if test $status -ne 0
-        echo "💔 Installation failed. Check previous terminal output for details."
-        return 1
-    end
-
-    echo "🐍 Now using $($_fish_ai_install_dir/bin/python3 --version)."
-    echo "🍬 Upgrading dependencies. This may take a few seconds..."
-    $_fish_ai_install_dir/bin/pip install -qq --upgrade "$(_fish_ai_get_installation_url)"
-    if test $status -ne 0
-        echo "💔 Installation failed. Check previous terminal output for details."
-        return 2
-    end
     _fish_ai_python_version_check
     _fish_ai_symlink_truststore
+    _fish_ai_bind
     _fish_ai_warn_plaintext_api_keys
 end
 
