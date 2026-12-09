@@ -88,6 +88,8 @@ provider = anthropic
 use_subscription = True
 ```
 
+Claude Code is executed with guardrails, see [PR #914 for details](https://github.com/Realiserad/fish-ai/pull/914/changes).
+
 #### Atlas Cloud
 
 To use [Atlas Cloud](https://www.atlascloud.ai):
@@ -264,6 +266,8 @@ To use [OpenCode](https://opencode.ai) (requires the
 [opencode]
 provider = opencode
 ```
+
+OpenCode is currently running without additional guardrails.
 
 #### OpenRouter
 
@@ -526,6 +530,9 @@ to the language model.
 
 If you are concerned with data privacy, you should use a self-hosted
 language model. When hosted locally, no data ever leaves your machine.
+
+Note that when `fish-ai` is calling a CLI tool (such as Claude Code), the
+CLI tool may send additional data or run commands.
 
 ### Redaction of sensitive information
 
