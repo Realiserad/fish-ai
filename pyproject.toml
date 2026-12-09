@@ -24,7 +24,7 @@ dependencies = [
   "groq==1.7.0",
   "google-genai==2.33.0",
   "httpx[socks]==0.29.0",
-  "boto3==1.44.14",
+  "boto3==1.44.17",
   "aws-bedrock-token-generator==1.1.0"
 ]
 
