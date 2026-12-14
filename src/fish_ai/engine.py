@@ -430,7 +430,21 @@ def get_response(messages):
                 import subprocess
                 import sys
 
-                args = ["claude", "-p", str(messages)]
+                # Run without tools or project settings, and in safe mode, so
+                # that a repository's .claude/ and .mcp.json can't add hooks,
+                # MCP servers, plugins, helper commands or CLAUDE.md wherever
+                # the shell happens to be. Safe mode is set through the
+                # environment so that Claude Code before 2.1.169, which
+                # ignores it, still works.
+                args = [
+                    "claude",
+                    "-p",
+                    str(messages),
+                    "--tools",
+                    "",
+                    "--setting-sources",
+                    "user",
+                ]
                 model = get_config("model")
                 if model:
                     args += ["--model", model]
@@ -439,6 +453,7 @@ def get_response(messages):
                     capture_output=True,
                     text=True,
                     check=True,
+                    env={**environ, "CLAUDE_CODE_SAFE_MODE": "1"},
                 )
                 return result.stdout
             except FileNotFoundError:
