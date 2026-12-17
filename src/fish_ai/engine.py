@@ -349,6 +349,14 @@ def get_openai_client():
             base_url="https://api.runcrate.ai/v1",
             default_headers=custom_headers,
         )
+    elif get_config("provider") == "nodecode":
+        from openai import OpenAI
+
+        return OpenAI(
+            api_key=get_config("api_key") or environ.get("NODECODE_API_KEY"),
+            base_url="https://api.nodecode.ai/v1",
+            default_headers=custom_headers,
+        )
     else:
         raise Exception('Unknown provider "{}".'.format(get_config("provider")))
 
@@ -668,6 +676,18 @@ def get_response(messages):
     elif get_config("provider") == "runcrate":
         params = {
             "model": get_config("model") or "deepseek-ai/DeepSeek-V4.1-Flash",
+            "messages": messages,
+            "stream": False,
+        }
+        if extra_body := get_config("extra_body"):
+            import json
+
+            params["extra_body"] = json.loads(extra_body)
+        completions = get_openai_client().chat.completions.create(**params)
+        response = completions.choices[0].message.content
+    elif get_config("provider") == "nodecode":
+        params = {
+            "model": get_config("model") or "nodecode-cyber-v1",
             "messages": messages,
             "stream": False,
         }

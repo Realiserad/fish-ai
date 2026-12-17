@@ -240,6 +240,20 @@ provider = groq
 api_key = <your API key>
 ```
 
+#### Nodecode
+
+To use [Nodecode](https://nodecode.ai/docs/cyber):
+
+```ini
+[nodecode]
+provider = nodecode
+api_key = <your API key>
+model = nodecode-cyber-v1
+```
+
+You can create an API key [here](https://nodecode.ai/account/keys). If
+`api_key` is omitted, `NODECODE_API_KEY` is read from the environment.
+
 #### OpenAI
 
 To use [OpenAI](https://platform.openai.com):
