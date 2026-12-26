@@ -221,6 +221,22 @@ model = deepseek-chat
 You can create a personal access token (PAT) [here](https://github.com/settings/tokens).
 The PAT does not require any permissions.
 
+#### DropRouter
+
+To use [DropRouter](https://droprouter.com), a prepaid API for models from
+several labs:
+
+```ini
+[droprouter]
+provider = droprouter
+api_key = <your API key>
+model = deepseek-v4.1-flash
+```
+
+`GET https://droprouter.com/v1/models` lists the available model IDs. If
+`api_key` is omitted, `DROPROUTER_API_KEY` is read from the environment.
+DropRouter passes each request to a third-party supplier that runs the model.
+
 #### Google
 
 To use [Gemini](https://ai.google.com) from Google:

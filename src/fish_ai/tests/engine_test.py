@@ -818,3 +818,87 @@ def test_nodecode_extra_body(mock_get_openai_client, mock_get_config):
     kwargs = mock_client.chat.completions.create.call_args.kwargs
     assert kwargs["model"] == "nodecode-cyber-v1"
     assert kwargs["extra_body"] == {"reasoning_effort": "none"}
+
+
+@patch("fish_ai.engine.get_config")
+@patch("fish_ai.engine.get_custom_headers", return_value={"X-Test": "1"})
+def test_droprouter_client_uses_config_key(mock_headers, mock_get_config):
+    def config_side_effect(key):
+        return {"provider": "droprouter", "api_key": "sk-dr-config"}.get(key)
+
+    mock_get_config.side_effect = config_side_effect
+    with patch("openai.OpenAI") as mock_openai:
+        from fish_ai.engine import get_openai_client
+
+        get_openai_client()
+        mock_openai.assert_called_once_with(
+            api_key="sk-dr-config",
+            base_url="https://droprouter.com/v1",
+            default_headers={"X-Test": "1"},
+        )
+
+
+@patch.dict("os.environ", {"DROPROUTER_API_KEY": "sk-dr-env"})
+@patch("fish_ai.engine.get_config")
+@patch("fish_ai.engine.get_custom_headers", return_value={})
+def test_droprouter_client_uses_env_key_fallback(mock_headers, mock_get_config):
+    def config_side_effect(key):
+        return {"provider": "droprouter"}.get(key)
+
+    mock_get_config.side_effect = config_side_effect
+    with patch("openai.OpenAI") as mock_openai:
+        from fish_ai.engine import get_openai_client
+
+        get_openai_client()
+        mock_openai.assert_called_once_with(
+            api_key="sk-dr-env",
+            base_url="https://droprouter.com/v1",
+            default_headers={},
+        )
+
+
+@patch("fish_ai.engine.get_config")
+@patch("fish_ai.engine.get_openai_client")
+def test_droprouter_default_model(mock_get_openai_client, mock_get_config):
+    def config_side_effect(key):
+        return {"provider": "droprouter", "redact": "False"}.get(key)
+
+    mock_get_config.side_effect = config_side_effect
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.return_value.choices = [
+        MagicMock(message=MagicMock(content="echo hello"))
+    ]
+    mock_get_openai_client.return_value = mock_client
+
+    response = get_response([{"role": "user", "content": "say hello"}])
+
+    assert response == "echo hello"
+    kwargs = mock_client.chat.completions.create.call_args.kwargs
+    assert kwargs["model"] == "deepseek-v4.1-flash"
+    assert kwargs["stream"] is False
+    assert "extra_body" not in kwargs
+
+
+@patch("fish_ai.engine.get_config")
+@patch("fish_ai.engine.get_openai_client")
+def test_droprouter_extra_body(mock_get_openai_client, mock_get_config):
+    def config_side_effect(key):
+        return {
+            "provider": "droprouter",
+            "redact": "False",
+            "extra_body": '{"reasoning_effort": "none"}',
+        }.get(key)
+
+    mock_get_config.side_effect = config_side_effect
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.return_value.choices = [
+        MagicMock(message=MagicMock(content="ls -la"))
+    ]
+    mock_get_openai_client.return_value = mock_client
+
+    response = get_response([{"role": "user", "content": "list files"}])
+
+    assert response == "ls -la"
+    kwargs = mock_client.chat.completions.create.call_args.kwargs
+    assert kwargs["model"] == "deepseek-v4.1-flash"
+    assert kwargs["extra_body"] == {"reasoning_effort": "none"}
